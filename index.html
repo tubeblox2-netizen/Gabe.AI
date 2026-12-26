@@ -147,7 +147,7 @@ $('clip').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>15000)alert('Arquivo grande demais. Use até 15 KB.');else $('t').value+='\n\n['+f.name+']\n'+await f.text();e.target.value=''};
 document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{$('t').value=b.dataset.p+$('t').value;$('t').focus()});
 $('key').onclick=askKey;
-if(key)$('status').textContent='Online';else askKey();
+$('status').textContent=key?'Online':'Entre no Google Drive ou cole a chave';
 let rec=null;
 $('mic').onclick=async()=>{
  if(rec){rec.stop();return}
@@ -239,7 +239,7 @@ function baixar(blob,nome){const a=document.createElement('a');a.href=URL.create
 function video(img,b){const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const g=c.getContext('2d'),r=new MediaRecorder(c.captureStream(30)),p=[],t0=performance.now();
  r.ondataavailable=e=>p.push(e.data);r.onstop=()=>{baixar(new Blob(p,{type:r.mimeType}),'gabe-video.'+(r.mimeType.includes('mp4')?'mp4':'webm'));b.textContent='Vídeo baixado'};
  b.textContent='Gravando 5 s…';r.start();(function q(t){const k=Math.min(1,(t-t0)/5000),z=1+.25*k,w=c.width*z,h=c.height*z;g.drawImage(img,(c.width-w)/2,(c.height-h)/2,w,h);k<1?requestAnimationFrame(q):r.stop()})(t0)}
-function trocarChave(){const n=(prompt('Cole a chave inteira do Pollinations (começa com sk_ ou pk_):')||'').trim();if(!n)return;if(!/^(sk|pk)_[A-Za-z0-9]+$/.test(n))return alert('Isso não parece uma chave. Ela começa com sk_ ou pk_, sem espaços nem reticências.');pk=n;por('gabePoll',pk);draw()}
+function trocarChave(){const n=(prompt('Cole a chave inteira do Pollinations (começa com sk_ ou pk_):')||'').trim();if(!n)return;if(!/^(sk|pk)_[A-Za-z0-9]+$/.test(n))return alert('Isso não parece uma chave. Ela começa com sk_ ou pk_, sem espaços nem reticências.');pk=n;por('gabePoll',pk);por('gabeKeyEm',Date.now());if(tok)chavesDrive().catch(()=>{});draw()}
 const bolha=bubble;bubble=function(m){const d=bolha(m);if(m.foto){const i=new Image();i.alt=m.foto;d.append(i);
  fetch(urlImg(m.foto,m.seed)).then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}).then(bl=>{i.src=URL.createObjectURL(bl);d.append(btn('Baixar imagem',()=>baixar(bl,'gabe-imagem.jpg')),btn('Criar vídeo com zoom',b=>video(i,b)))}).catch(e=>d.append(e.message==='401'?'O Pollinations recusou a chave (erro 401). ':e.message==='402'?'Sem saldo no Pollinations (erro 402). ':'Não consegui gerar (erro '+e.message+'). ',btn('Colar outra chave',trocarChave)))}return d};
 async function gerar(){const p=$('t').value.trim();if(!p)return;
@@ -262,7 +262,7 @@ document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>ACOES[b.dataset.f
 document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{if(busy)return;ws=b.dataset.w;cur=null;setModo(ws==='Codebase'?'code':'chat');draw();projeto()});
 $('new').addEventListener('click',()=>setModo('chat'));
 /* Google Drive */
-let tok='',arqId='',cliente=ler('gabeCliente',''),timer,pronto=false;
+let tok='',arqId='',cliente=ler('gabeCliente','')||'227494628313-b65sd1rjkqnnbuonai2sj39b30vr6dtp.apps.googleusercontent.com',timer,pronto=false;
 const gd=async(u,o={})=>{const r=await fetch('https://www.googleapis.com/'+u,{...o,headers:{Authorization:'Bearer '+tok,...o.headers}});if(!r.ok){if(r.status===401){tok='';pronto=false;$('drive').textContent='Google Drive: entrar de novo'}throw Error('Drive: erro '+r.status)}return r};
 const pacote=()=>JSON.stringify({chats,licoes:licoes(),extra});
 async function subir(){await gd('upload/drive/v3/files/'+arqId+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:pacote()});$('drive').textContent='Google Drive ✓ salvo'}
@@ -304,6 +304,21 @@ const manual=$('drive').onclick;$('drive').onclick=()=>{if(location.protocol==='
 const renovar=()=>{if(!tok&&ler('gabeTok',null))entrar(true)};
 $('send').addEventListener('pointerdown',renovar);$('t').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey)renovar()},true);
 const salvo=ler('gabeTok',null);if(salvo){if(salvo.ate>Date.now())ligar(salvo.t,salvo.ate-Date.now());else $('drive').textContent='Google Drive: renova no próximo envio'}
+</script>
+<script>
+/* chaves guardadas no Drive da própria pessoa */
+async function chavesDrive(){
+ const l=await(await gd('drive/v3/files?q='+encodeURIComponent("name='gabe-chaves.json' and trashed=false"))).json();
+ let id=l.files[0]?.id,n={};if(id)n=await(await gd('drive/v3/files/'+id+'?alt=media')).json();
+ let em=ler('gabeKeyEm',0);const novo=(n.em||0)>em;
+ if(n.k&&(!key||novo)){key=n.k;localStorage.gabeKey=key;$('status').textContent='Online'}
+ if(n.p&&(!pk||novo)){pk=n.p;por('gabePoll',pk)}
+ if(novo){em=n.em;por('gabeKeyEm',em)}
+ if(!key&&!pk)return;if(key===n.k&&pk===n.p)return;
+ if(!id)id=(await(await gd('drive/v3/files',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'gabe-chaves.json'})})).json()).id;
+ await gd('upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({k:key,p:pk,em})})}
+const sincBase=sincronizar;sincronizar=async function(){await sincBase();await chavesDrive()};
+$('key').addEventListener('click',()=>{por('gabeKeyEm',Date.now());if(tok)chavesDrive().catch(e=>$('drive').textContent=e.message)});
 </script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 </body></html>
