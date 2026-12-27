@@ -362,7 +362,7 @@ let tgTimer;const gravaAntesTg=grava;grava=function(){gravaAntesTg();
 </script>
 <script>
 (function(){
- var btn=document.createElement('button');btn.textContent='🎙 Conversar por voz';btn.title='Falar e escutar em tempo real';
+ var btn=document.createElement('button');btn.textContent='📞 Ligar para GABE.AI';btn.title='Falar e escutar em tempo real';
  btn.style.cssText='position:fixed;right:16px;bottom:96px;z-index:9999;background:#111;color:#ffd700;border:2px solid #ffd700;border-radius:999px;padding:12px 18px;font-weight:bold;cursor:pointer';
  document.body.appendChild(btn);
  var ativo=false, rec=null;
@@ -373,8 +373,8 @@ let tgTimer;const gravaAntesTg=grava;grava=function(){gravaAntesTg();
    var obs=new MutationObserver(function(){var msgs=document.querySelectorAll('.msg,.message,.assistant');var ultima=msgs[msgs.length-1];if(ultima&&ultima.textContent.length>2){obs.disconnect();setTimeout(function(){falar(ultima.textContent)},1500)}});
    obs.observe(document.body,{childList:true,subtree:true,characterData:true})};
   rec.onerror=function(){if(ativo)setTimeout(ouvir,1000)};
-  rec.start();btn.textContent='🔴 Ouvindo... toque para parar'}
- btn.onclick=function(){ativo=!ativo;if(ativo){ouvir()}else{speechSynthesis.cancel();if(rec)rec.stop();btn.textContent='🎙 Conversar por voz'}};
+  rec.start();btn.textContent='🔴 Em ligação... toque para desligar'}
+ btn.onclick=function(){ativo=!ativo;if(ativo){ouvir()}else{speechSynthesis.cancel();if(rec)rec.stop();btn.textContent='📞 Ligar para GABE.AI'}};
 })();
 </script>
 </body></html>
