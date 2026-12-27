@@ -360,4 +360,21 @@ $('tgDown').onclick=tgRestaurar;
 let tgTimer;const gravaAntesTg=grava;grava=function(){gravaAntesTg();
  if(tgGet().token&&tgGet().chat){clearTimeout(tgTimer);tgTimer=setTimeout(()=>tgSalvar(true),30000)}};
 </script>
+<script>
+(function(){
+ var btn=document.createElement('button');btn.textContent='🎙 Conversar por voz';btn.title='Falar e escutar em tempo real';
+ btn.style.cssText='position:fixed;right:16px;bottom:96px;z-index:9999;background:#111;color:#ffd700;border:2px solid #ffd700;border-radius:999px;padding:12px 18px;font-weight:bold;cursor:pointer';
+ document.body.appendChild(btn);
+ var ativo=false, rec=null;
+ function falar(txt){var u=new SpeechSynthesisUtterance(txt.replace(/[*#`]/g,''));u.lang='pt-BR';u.onend=function(){if(ativo)ouvir()};speechSynthesis.cancel();speechSynthesis.speak(u)}
+ function ouvir(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('Use o Chrome para conversar por voz.');return}
+  rec=new SR();rec.lang='pt-BR';rec.interimResults=false;
+  rec.onresult=function(e){var t=e.results[0][0].transcript;var campo=document.getElementById('t');campo.value=t;document.getElementById('send').click();
+   var obs=new MutationObserver(function(){var msgs=document.querySelectorAll('.msg,.message,.assistant');var ultima=msgs[msgs.length-1];if(ultima&&ultima.textContent.length>2){obs.disconnect();setTimeout(function(){falar(ultima.textContent)},1500)}});
+   obs.observe(document.body,{childList:true,subtree:true,characterData:true})};
+  rec.onerror=function(){if(ativo)setTimeout(ouvir,1000)};
+  rec.start();btn.textContent='🔴 Ouvindo... toque para parar'}
+ btn.onclick=function(){ativo=!ativo;if(ativo){ouvir()}else{speechSynthesis.cancel();if(rec)rec.stop();btn.textContent='🎙 Conversar por voz'}};
+})();
+</script>
 </body></html>
