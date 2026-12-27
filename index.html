@@ -91,7 +91,7 @@ async function pede(url,o){let worker=false;if(!key&&url===API+'/chat/completion
    $('status').textContent='Online';r=await fetch(url,o)}
   if(r.status===429&&o.body.includes('openai/gpt-oss-120b')){$('status').textContent='Online (modelo reserva)';r=await fetch(url,{...o,body:o.body.replace('openai/gpt-oss-120b','openai/gpt-oss-20b')})}
  }
- if(worker&&r.ok){const t=await r.text();if(t.trimStart().startsWith('data:'))return new Response(t,{status:200});let c=t;try{const j=JSON.parse(t);c=j.choices?.[0]?.message?.content||j.choices?.[0]?.delta?.content||j.resposta||j.texto||j.content||j.message||j.result||j.reply||j.erro||(j.error&&j.error.message)||t}catch(e){}return new Response(o.body&&o.body.includes('"stream":true')?'data: '+JSON.stringify({choices:[{delta:{content:c}}]})+'data: [DONE]':JSON.stringify({choices:[{message:{content:c}}]}),{status:200})}return r}
+ if(worker&&r.ok){const t=await r.text();if(t.trimStart().startsWith('data:'))return new Response(t,{status:200});let c=t;try{const j=JSON.parse(t);c=j.choices?.[0]?.message?.content||j.choices?.[0]?.delta?.content||j.resposta||j.texto||j.content||j.message||j.result||j.reply||j.erro||(j.error&&j.error.message)||t}catch(e){}return new Response(o.body&&o.body.includes('"stream":true')?'data: '+JSON.stringify({choices:[{delta:{content:c}}]})+String.fromCharCode(10,10)+'data: [DONE]':JSON.stringify({choices:[{message:{content:c}}]}),{status:200})}return r}
 function btn(t,f){const b=document.createElement('button');b.textContent=t;b.onclick=()=>f(b);return b}
 function formatar(t){const out=[];
  t.replace(/^\s*([-*_]\s*){3,}$/gm,'').replace(/^(\s*)[*+] /gm,'$1- ').split('\n').forEach((l,i)=>{
@@ -263,9 +263,9 @@ document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{if(busy)return;w
 $('new').addEventListener('click',()=>setModo('chat'));
 /* Google Drive */
 let tok='',arqId='',cliente=ler('gabeCliente','')||'227494628313-b65sd1rjkqnnbuonai2sj39b30vr6dtp.apps.googleusercontent.com',timer,pronto=false;
-const gd=async(u,o={})=>{const r=await fetch('https://www.googleapis.com/'+u,{...o,headers:{Authorization:'Bearer '+tok,...o.headers}});if(!r.ok){if(r.status===401){tok='';pronto=false;$('drive').textContent='Google Drive: entrar de novo'}throw Error('Drive: erro '+r.status)}if(worker&&r.ok){const t=await r.text();if(t.trimStart().startsWith('data:'))return new Response(t,{status:200});let c=t;try{const j=JSON.parse(t);c=j.choices?.[0]?.message?.content||j.choices?.[0]?.delta?.content||j.resposta||j.texto||j.content||j.message||j.result||j.reply||j.erro||(j.error&&j.error.message)||t}catch(e){}return new Response(o.body&&o.body.includes('"stream":true')?'data: '+JSON.stringify({choices:[{delta:{content:c}}]})+'
+const gd=async(u,o={})=>{const r=await fetch('https://www.googleapis.com/'+u,{...o,headers:{Authorization:'Bearer '+tok,...o.headers}});if(!r.ok){if(r.status===401){tok='';pronto=false;$('drive').textContent='Google Drive: entrar de novo'}throw Error('Drive: erro '+r.status)}return r};
 
-data: [DONE]':JSON.stringify({choices:[{message:{content:c}}]}),{status:200})}return r};
+
 const pacote=()=>JSON.stringify({chats,licoes:licoes(),extra});
 async function subir(){await gd('upload/drive/v3/files/'+arqId+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:pacote()});$('drive').textContent='Google Drive ✓ salvo'}
 const local=grava;grava=function(){local();if(pronto){clearTimeout(timer);timer=setTimeout(()=>subir().catch(e=>$('drive').textContent=e.message),2000)}};
